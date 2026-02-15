@@ -1,0 +1,32 @@
+services:
+  db:
+    image: postgres:15
+    container_name: task-management-db
+    restart: always
+    environment:
+      POSTGRES_DB: taskdb
+      POSTGRES_USER: ${DB_USER:-admin}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-password123}
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: task-management-api
+    depends_on:
+      - db
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ConnectionStrings__PostgresConnection=Host=db;Database=taskdb;Username=${DB_USER};Password=${DB_PASSWORD};
+      - BasicAuth__Username=${BASIC_AUTH_USERNAME}
+      - BasicAuth__Password=${BASIC_AUTH_PASSWORD}
+    ports:
+      - "8080:8080"
+    restart: on-failure
+
+volumes:
+  postgres_data:
